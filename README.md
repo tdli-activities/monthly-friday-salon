@@ -41,7 +41,6 @@
 - **跨域白名单**：`workers/salon-api/wrangler.toml` 的 `ALLOWED_ORIGINS`；前端换域名要同步加上并 `npx wrangler deploy`。
 - 报名 POST/PUT 即上看板，规则校验在服务端；identifier 只存 SHA-256 哈希。
 - **吃瓜群众席（Popcorn Crowds）**：0 分钟，演讲总时长 > 20 分钟才开放；不填讲题、只填吃什么。
-  管理员作弊码 `JiovanniPietroG` 豁免分钟下限与门控，0 分钟仍保留讲者身份与讲题。
 - **订餐风向（试验模块）**：`GET /salon/:month/tally`。Qwen3.8 先把 food 拆项并分类正餐；
   speaker 基数 50、audience 5，单项票 = clamp(基数/n, 基数/5, 基数/2)，不回填；
   只排正餐，列 top2（除作弊码外人数 <10）/ top3（≥10），不显示分数；
