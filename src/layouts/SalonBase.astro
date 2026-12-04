@@ -26,7 +26,7 @@ const path = Astro.url.pathname;
   <body class="salon-body">
     <header class="salon-top">
       <div class="salon-wrap salon-top-inner">
-        <a class="salon-back" href={`https://shiminggu.github.io/${lang}/`}>← {t.back}</a>
+        <a class="salon-back" href="https://tdli-activities.github.io/">← {t.back}</a>
         <div style="display: flex; align-items: center; gap: 0.9rem;">
           <div class="lang-switch salon-lang">
             <a href={switchLangPath(path, 'en')} aria-current={lang === 'en' ? 'true' : undefined}>EN</a>
@@ -50,6 +50,8 @@ const path = Astro.url.pathname;
     <main class="salon-wrap salon-main">
       <slot />
     </main>
-    <footer class="salon-wrap salon-foot">{t.foot} · © 2026 Shiming Gu</footer>
+    <footer class="salon-wrap salon-foot">
+      {t.foot} · © 2026 <a href="https://shiminggu.github.io/">Shiming Gu</a>
+    </footer>
   </body>
 </html>

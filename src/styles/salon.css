@@ -603,3 +603,13 @@ main.salon-main {
   color: #7d7466;
   font-size: 0.8rem;
 }
+
+.salon-foot a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.salon-foot a:hover {
+  color: #2b2620;
+}
