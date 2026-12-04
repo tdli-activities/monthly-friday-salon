@@ -47,7 +47,6 @@
   结果缓存于 KV，登记写入打脏标记、首次查看才重算。效果不好可整块拿掉（`#tally-section`）。
 - **即时翻译**：主模型 `@cf/qwen/qwen3.8-27b`（关思考），唯一备用 `@cf/google/gemma-4-26b-a4b-it`；
   只填一侧语言时另一侧由 AI 翻译并打标记（`talkBy`/`foodBy` provenance）；两栏都人工填则不翻译。
-- **管理修正**：`PUT /admin/:month`（header `X-Admin-Key`）；密钥是 Worker secret，不入任何仓库。
 - **网络注意**：workers.dev 在大陆直连被 SNI 阻断；支持 ECH 的浏览器可直连，其余自动走离线回退。
 
 ## 皮肤
