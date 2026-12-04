@@ -1,0 +1,580 @@
+---
+import { createHash } from 'node:crypto';
+import SalonBase from '../../layouts/SalonBase.astro';
+import { getRelativeLocaleUrl } from 'astro:i18n';
+import { getLangFromUrl, otherLang } from '../../i18n/utils';
+import { salonUi } from '../../i18n/salon';
+import { salon, SALON_YEARS, SALON_RULES, organizerEmail, API_BASE } from '../../data/salon';
+import { thirdFriday, monthKey, totalMinutes } from '../../lib/salon';
+import type { Lang } from '../../i18n/ui';
+
+export function getStaticPaths() {
+  const paths = [];
+  for (const lang of ['en', 'zh']) {
+    for (const year of SALON_YEARS) {
+      for (let m = 1; m <= 12; m++) {
+        paths.push({ params: { lang, month: monthKey(year, m) } });
+      }
+    }
+  }
+  return paths;
+}
+
+const lang = Astro.params.lang as Lang;
+const month = Astro.params.month as string;
+const t = salonUi[lang];
+const [yearStr, monthStr] = month.split('-');
+const date = thirdFriday(Number(yearStr), Number(monthStr));
+const entries = salon[month] ?? [];
+const total = totalMinutes(entries);
+const isPast = date < new Date();
+
+const snapshot = entries.map((e) => ({
+  who: e.who,
+  minutes: e.minutes,
+  talk: e.talk,
+  food: e.food,
+}));
+
+const titleFmt = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en', {
+  year: 'numeric',
+  month: 'long',
+});
+const dateFmt = new Intl.DateTimeFormat(lang === 'zh' ? 'zh-CN' : 'en', {
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  weekday: 'long',
+});
+const other = otherLang(lang);
+---
+
+<SalonBase title={`${titleFmt.format(date)} · ${t.title}`}>
+  <section class="salon-hero">
+    <a class="salon-backlink" href={getRelativeLocaleUrl(lang, '')}>← {t.backToSalon}</a>
+    <p class="kicker">{t.detailKicker}</p>
+    <h1>{titleFmt.format(date)}</h1>
+    <p class="session-date">{dateFmt.format(date)}</p>
+
+    <div class="budget-row">
+      <span>{t.budget}</span>
+      <span class="budget-total" id="budget-total">{t.total} {total}/60 {t.minUnit}</span>
+    </div>
+    <div class="budget-bar">
+      <div class="budget-fill" id="budget-fill" style={`width: ${(total / SALON_RULES.totalMax) * 100}%`}></div>
+      <div class="budget-mark" style={`left: ${(SALON_RULES.totalMin / SALON_RULES.totalMax) * 100}%`}></div>
+    </div>
+    <div class="budget-scale">
+      <span style="left: 0;">0</span>
+      <span style={`left: ${(SALON_RULES.totalMin / SALON_RULES.totalMax) * 100}%`}>
+        {SALON_RULES.totalMin}
+      </span>
+      <span style="right: 0;">{SALON_RULES.totalMax} {t.minUnit}</span>
+    </div>
+    <p class="live-status" id="live-status"></p>
+    <p class="rules">{t.rules}</p>
+    <p class="rules">{t.audienceRules}</p>
+  </section>
+
+  <section class="salon-section">
+    <h2 class="salon-h2">{t.lineup}</h2>
+    <div id="lineup"></div>
+  </section>
+
+  <section class="salon-section" id="tally-section" hidden>
+    <h2 class="salon-h2">{t.tallyTitle}</h2>
+    <p class="tally-hint">{t.tallyMains}</p>
+    <div class="tally-row" id="tally-list"></div>
+  </section>
+
+  {
+    !isPast && (
+      <section class="salon-section">
+        <div class="salon-form">
+          <p class="edit-hint" id="audience-note" hidden>{t.audienceNote}</p>
+          <div class="form-row">
+            <div class="segmented" role="group" id="mode-seg">
+              <button type="button" data-mode="new" aria-pressed="true">
+                {t.modeNew}
+              </button>
+              <button type="button" data-mode="edit" aria-pressed="false">
+                {t.modeEdit}
+              </button>
+            </div>
+            <div class="segmented" role="group" id="lang-seg" aria-label={t.inputLang} style="margin-left: auto;">
+              <button type="button" data-ilang="zh" aria-pressed={lang === 'zh' ? 'true' : 'false'}>
+                中文
+              </button>
+              <button type="button" data-ilang="en" aria-pressed={lang === 'en' ? 'true' : 'false'}>
+                EN
+              </button>
+            </div>
+          </div>
+          <p class="edit-hint" id="edit-hint" hidden>{t.editHint}</p>
+          <div class="field">
+            <label for="sf-id">{t.idLabel}</label>
+            <input id="sf-id" maxlength="24" autocomplete="off" />
+          </div>
+          <div class="field">
+            <label for="sf-who">{t.whoLabel}</label>
+            <input id="sf-who" maxlength="40" autocomplete="off" />
+          </div>
+          <div id="talk-fields">
+            <div class="field">
+              <label for="sf-talk">{t.talkLabel}</label>
+              <input id="sf-talk" maxlength="2000" autocomplete="off" />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="field" style="width: 170px; margin: 0;">
+              <label for="sf-min">{t.minutesLabel}</label>
+              <input id="sf-min" type="number" min="0" max="60" step="5" value="20" />
+            </div>
+            <span class="will-total" id="sf-will"></span>
+          </div>
+          <div class="field">
+            <label for="sf-food">{t.foodLabel}</label>
+            <input id="sf-food" maxlength="2000" autocomplete="off" />
+          </div>
+          <button type="button" class="btn-salon" id="sf-submit">
+            {t.submitNew}
+          </button>
+          <p class="form-msg" id="sf-msg"></p>
+          <div class="export-box" id="sf-export" hidden>
+            <textarea id="sf-text" readonly></textarea>
+            <div class="export-actions">
+              <button type="button" class="btn-salon" id="sf-copy">
+                {t.copy}
+              </button>
+              <a class="btn-salon ghost" id="sf-mail" hidden>
+                {t.mail}
+              </a>
+            </div>
+            <p class="export-hint">{t.exportHint}</p>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <script
+    type="application/json"
+    id="salon-session-data"
+    set:html={JSON.stringify({ month, entries: snapshot, organizerEmail, api: API_BASE }).replace(/</g, '\\u003c')}
+  />
+</SalonBase>
+
+<script>
+  import {
+    checkFields,
+    checkNew,
+    exportText,
+    totalMinutes,
+    isAdminId,
+    detectLang,
+  } from '../../lib/salon';
+  import { salonUi } from '../../i18n/salon';
+
+  const { month, entries: snapshot, organizerEmail, api } = JSON.parse(
+    document.getElementById('salon-session-data')!.textContent!,
+  );
+  const lang = document.documentElement.lang.startsWith('zh') ? 'zh' : 'en';
+  const other = lang === 'zh' ? 'en' : 'zh';
+  const t = salonUi[lang];
+  const $ = (id) => document.getElementById(id);
+
+  const idIn = $('sf-id');
+  const whoIn = $('sf-who');
+  const talkIn = $('sf-talk');
+  const foodIn = $('sf-food');
+  const minIn = $('sf-min');
+  const msg = $('sf-msg');
+  const exportBox = $('sf-export');
+  const textOut = $('sf-text');
+  const copyBtn = $('sf-copy');
+  const mailLink = $('sf-mail');
+  const submitBtn = $('sf-submit');
+  const willEl = $('sf-will');
+  const lineupEl = $('lineup');
+  const statusEl = $('live-status');
+
+  let entries = snapshot;
+  let live = false;
+  let mode = 'new';
+  let ilang = lang;
+  const drafts = { talk: { zh: '', en: '' }, food: { zh: '', en: '' } };
+
+  function stash() {
+    drafts.talk[ilang] = talkIn.value;
+    drafts.food[ilang] = foodIn.value;
+  }
+
+  function resetForm() {
+    idIn.value = '';
+    whoIn.value = '';
+    talkIn.value = '';
+    foodIn.value = '';
+    drafts.talk = { zh: '', en: '' };
+    drafts.food = { zh: '', en: '' };
+    minIn.value = mode === 'new' ? '20' : '';
+    syncRole();
+  }
+
+  function say(key, ok) {
+    msg.textContent = key ? t[key] : '';
+    msg.className = 'form-msg ' + (ok ? 'ok' : 'error');
+  }
+
+  function autoTag(by, slot) {
+    if (!by || by[slot] !== 'ai') return null;
+    const s = document.createElement('span');
+    s.className = 'auto-tag';
+    s.textContent = t.autoTag;
+    return s;
+  }
+
+  function fieldLine(e, field, cls) {
+    const p = document.createElement('p');
+    p.className = cls;
+    const by = e[field + 'By'];
+    const slot = e[field][lang] ? lang : other;
+    p.textContent = (field === 'food' ? (lang === 'zh' ? '想吃：' : 'Wants: ') : '') + (e[field][slot] || '');
+    const tag = autoTag(by, slot);
+    if (tag && e[field][slot]) p.append(' ', tag);
+    return p;
+  }
+
+  function renderLineup() {
+    lineupEl.replaceChildren();
+    const isAud = (e) => e.audience ?? (e.minutes === 0 && !e.talk.zh && !e.talk.en);
+    const speakers = entries.filter((e) => !isAud(e));
+    const audience = entries.filter((e) => isAud(e));
+    if (entries.length === 0) {
+      const p = document.createElement('p');
+      p.style.color = '#7d7466';
+      p.textContent = t.noEntries;
+      lineupEl.append(p);
+      return;
+    }
+    for (const e of speakers) lineupEl.append(entryCard(e, false));
+    if (audience.length) {
+      const h = document.createElement('h2');
+      h.className = 'salon-h2 audience-h2';
+      h.textContent = `${t.audienceHeading} · ${audience.length}`;
+      lineupEl.append(h);
+      for (const e of audience) lineupEl.append(entryCard(e, true));
+    }
+  }
+
+  function entryCard(e, audience) {
+    const art = document.createElement('article');
+    art.className = 'lineup-entry' + (audience ? ' audience' : '');
+    const head = document.createElement('div');
+    head.className = 'lineup-head';
+    const who = document.createElement('span');
+    who.className = 'lineup-who';
+    who.textContent = e.who;
+    const min = document.createElement('span');
+    min.className = 'lineup-min';
+    min.textContent = `${e.minutes} ${t.minUnit}`;
+    head.append(who, min);
+    art.append(head);
+    if (!audience) art.append(fieldLine(e, 'talk', 'lineup-talk'));
+    art.append(fieldLine(e, 'food', 'lineup-food'));
+    return art;
+  }
+
+  function updateBudget() {
+    const total = totalMinutes(entries);
+    $('budget-total').textContent = `${t.total} ${total}/60 ${t.minUnit}`;
+    $('budget-fill').style.width = `${(total / 60) * 100}%`;
+  }
+
+  function setStatus() {
+    statusEl.textContent = live ? t.live : t.offline;
+    statusEl.className = 'live-status ' + (live ? 'is-live' : 'is-offline');
+  }
+
+  async function loadLive() {
+    statusEl.textContent = t.loading;
+    try {
+      const r = await fetch(`${api}/salon/${month}`, { signal: AbortSignal.timeout(8000) });
+      if (!r.ok) throw new Error('bad status');
+      entries = (await r.json()).entries;
+      live = true;
+      renderLineup();
+      updateBudget();
+      loadTally();
+    } catch {
+      live = false;
+    }
+    setStatus();
+  }
+
+  async function refresh() {
+    const r = await fetch(`${api}/salon/${month}`, { signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error('bad status');
+    entries = (await r.json()).entries;
+    renderLineup();
+    updateBudget();
+    loadTally();
+  }
+
+  async function loadTally() {
+    const sec = $('tally-section');
+    const list = $('tally-list');
+    try {
+      const r = await fetch(`${api}/salon/${month}/tally?lang=${lang}`, { signal: AbortSignal.timeout(30000) });
+      if (!r.ok) throw new Error('bad status');
+      const j = await r.json();
+      if (!j.options || !j.options.length) {
+        sec.hidden = true;
+        return;
+      }
+      list.replaceChildren();
+      list.className = 'tally-row' + (j.options.length >= 3 ? ' cols-3' : '');
+      j.options.forEach((o, k) => {
+        const card = document.createElement('div');
+        card.className = 'tally-card';
+        const rank = document.createElement('span');
+        rank.className = 'tally-rank';
+        rank.textContent = String(k + 1);
+        const label = document.createElement('span');
+        label.textContent = o.name;
+        card.append(rank, label);
+        if (o.by === 'ai') {
+          const tag = document.createElement('span');
+          tag.className = 'auto-tag';
+          tag.textContent = t.autoTag;
+          card.append(tag);
+        }
+        list.append(card);
+      });
+      sec.hidden = false;
+    } catch {
+      sec.hidden = true;
+    }
+  }
+
+  function syncRole() {
+    const m = parseInt(minIn.value, 10);
+    const audience = m === 0 && !isAdminId(idIn.value);
+    $('talk-fields').hidden = audience;
+    $('audience-note').hidden = !audience;
+    updateWill();
+  }
+
+  function updateWill() {
+    if (mode !== 'new') {
+      willEl.textContent = '';
+      return;
+    }
+    const m = parseInt(minIn.value, 10);
+    if (!Number.isInteger(m)) {
+      willEl.textContent = '';
+      return;
+    }
+    willEl.textContent = `${t.willTotal} ${totalMinutes(entries) + m}/60 ${t.minUnit}`;
+  }
+
+  function offlineExport(entry) {
+    const err = checkNew(
+      entries.map((e) => ({ ...e, idHash: '' })),
+      '__offline_no_dup_check__',
+      entry.minutes,
+      entry.id,
+    );
+    if (mode === 'new' && err) {
+      say(err, false);
+      return;
+    }
+    say(mode === 'new' ? 'okNew' : 'okEdit', true);
+    textOut.value = exportText(month, mode, entry);
+    exportBox.hidden = false;
+    resetForm();
+    if (organizerEmail) {
+      mailLink.hidden = false;
+      mailLink.href =
+        `mailto:${organizerEmail}` +
+        `?subject=${encodeURIComponent(`[SALON ${month}] ${mode === 'new' ? 'signup' : 'change'}: ${entry.who}`)}` +
+        `&body=${encodeURIComponent(textOut.value)}`;
+    }
+  }
+
+  document.querySelectorAll('#mode-seg button').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      mode = btn.dataset.mode;
+      document
+        .querySelectorAll('#mode-seg button')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      submitBtn.textContent = mode === 'new' ? t.submitNew : t.submitEdit;
+      $('edit-hint').hidden = mode !== 'edit';
+      if (mode === 'edit') {
+        whoIn.value = '';
+        talkIn.value = '';
+        foodIn.value = '';
+        minIn.value = '';
+        drafts.talk = { zh: '', en: '' };
+        drafts.food = { zh: '', en: '' };
+        for (const el of [whoIn, talkIn, foodIn, minIn]) el.placeholder = t.editPlaceholder;
+      } else {
+        for (const el of [whoIn, talkIn, foodIn, minIn]) el.placeholder = '';
+        minIn.value = '20';
+      }
+      say(null, false);
+      exportBox.hidden = true;
+      syncRole();
+    }),
+  );
+
+  document.querySelectorAll('#lang-seg button').forEach((btn) =>
+    btn.addEventListener('click', () => {
+      stash();
+      ilang = btn.dataset.ilang;
+      document
+        .querySelectorAll('#lang-seg button')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+      talkIn.value = drafts.talk[ilang];
+      foodIn.value = drafts.food[ilang];
+    }),
+  );
+
+  minIn.addEventListener('input', syncRole);
+  idIn.addEventListener('input', syncRole);
+
+  submitBtn.addEventListener('click', async () => {
+    const id = idIn.value.trim();
+    const who = whoIn.value.trim();
+    const minutesRaw = minIn.value.trim();
+    const minutes = minutesRaw === '' ? undefined : parseInt(minutesRaw, 10);
+    stash();
+    let tz = drafts.talk.zh.trim();
+    let te = drafts.talk.en.trim();
+    let fz = drafts.food.zh.trim();
+    let fe = drafts.food.en.trim();
+    // 兜底：单侧填写但语言与槽位不符时纠正到实际语言槽
+    if (tz && !te && detectLang(tz) === 'en') {
+      te = tz;
+      tz = '';
+    }
+    if (te && !tz && detectLang(te) === 'zh') {
+      tz = te;
+      te = '';
+    }
+    if (fz && !fe && detectLang(fz) === 'en') {
+      fe = fz;
+      fz = '';
+    }
+    if (fe && !fz && detectLang(fe) === 'zh') {
+      fz = fe;
+      fe = '';
+    }
+
+    if (!id) {
+      say('errIdEmpty', false);
+      return;
+    }
+    if (minutes !== undefined && (!Number.isInteger(minutes) || minutes < 0)) {
+      say(!Number.isInteger(minutes) ? 'errMinutesInt' : 'errNegative', false);
+      return;
+    }
+    const m = minutes ?? 20;
+    const audience = m === 0 && !isAdminId(id);
+    if (audience && (tz || te)) {
+      say('errAudienceTalk', false);
+      return;
+    }
+    if (audience && totalMinutes(entries) <= 20) {
+      say('errAudienceEarly', false);
+      return;
+    }
+    if (!audience && minutes !== undefined && minutes < 10 && !isAdminId(id)) {
+      say('errPerMin', false);
+      return;
+    }
+    if (mode === 'new') {
+      if (!audience && !tz && !te) {
+        say('errTalkEmpty', false);
+        return;
+      }
+      if (!fz && !fe) {
+        say('errFoodEmpty', false);
+        return;
+      }
+      if (!who) {
+        say('errWhoEmpty', false);
+        return;
+      }
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = t.submitting;
+    try {
+      const payload = {
+        id,
+        talk: { zh: tz, en: te },
+        food: { zh: fz, en: fe },
+      };
+      if (who) payload.who = who;
+      if (minutes !== undefined) payload.minutes = minutes;
+
+      if (live) {
+        try {
+          const r = await fetch(`${api}/salon/${month}`, {
+            method: mode === 'new' ? 'POST' : 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(60000),
+          });
+          const j = await r.json();
+          if (!r.ok) {
+            say(j.error && t[j.error] ? j.error : 'errGeneric', false);
+            return;
+          }
+          if (mode === 'new') entries.push(j.entry);
+          else await refresh();
+          renderLineup();
+          updateBudget();
+          loadTally();
+          exportBox.hidden = true;
+          say(mode === 'new' ? 'okLive' : 'okEditLive', true);
+          resetForm();
+          return;
+        } catch {
+          // network dropped mid-submit: fall back to export flow
+        }
+      }
+
+      const entry = {
+        id,
+        who: who || '(edit)',
+        minutes: m,
+        talk: { zh: tz, en: te },
+        food: { zh: fz, en: fe },
+        talkBy: { zh: tz ? 'human' : 'ai', en: te ? 'human' : 'ai' },
+        foodBy: { zh: fz ? 'human' : 'ai', en: fe ? 'human' : 'ai' },
+      };
+      offlineExport(entry);
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = mode === 'new' ? t.submitNew : t.submitEdit;
+    }
+  });
+
+  copyBtn.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(textOut.value);
+    } catch {
+      textOut.select();
+      document.execCommand('copy');
+    }
+    const original = t.copy;
+    copyBtn.textContent = t.copied;
+    setTimeout(() => (copyBtn.textContent = original), 1500);
+  });
+
+  renderLineup();
+  updateBudget();
+  syncRole();
+  loadLive();
+</script>

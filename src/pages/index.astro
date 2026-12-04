@@ -1,0 +1,28 @@
+---
+const base = import.meta.env.BASE_URL.replace(/\/+$/, '');
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>T. D. Lee Astronomical Jamboree · 李所天文·疯狂星期五</title>
+    <script is:inline define:vars={{ base }}>
+      (function () {
+        var zh = (navigator.language || 'en').toLowerCase().indexOf('zh') === 0;
+        location.replace(base + (zh ? '/zh/' : '/en/'));
+      })();
+    </script>
+    <noscript><meta http-equiv="refresh" content={`0;url=${base}/en/`} /></noscript>
+  </head>
+  <body
+    style="background:#f4efe4;color:#1d1d1f;font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0"
+  >
+    <p>
+      <a href={`${base}/en/`} style="color:#0071e3">English</a>
+      ·
+      <a href={`${base}/zh/`} style="color:#0071e3">中文</a>
+    </p>
+  </body>
+</html>
