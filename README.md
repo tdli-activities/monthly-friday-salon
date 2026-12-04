@@ -43,7 +43,7 @@
 - **吃瓜群众席（Popcorn Crowds）**：0 分钟，演讲总时长 > 20 分钟才开放；不填讲题、只填吃什么。
 - **订餐风向（试验模块）**：`GET /salon/:month/tally`。Qwen3.8 先把 food 拆项并分类正餐；
   speaker 基数 50、audience 5，单项票 = clamp(基数/n, 基数/5, 基数/2)，不回填；
-  只排正餐，列 top2（除作弊码外人数 <10）/ top3（≥10），不显示分数；
+  只排正餐，列 top2（人数 <10）/ top3（≥10），不显示分数；
   结果缓存于 KV，登记写入打脏标记、首次查看才重算。效果不好可整块拿掉（`#tally-section`）。
 - **即时翻译**：主模型 `@cf/qwen/qwen3.8-27b`（关思考），唯一备用 `@cf/google/gemma-4-26b-a4b-it`；
   只填一侧语言时另一侧由 AI 翻译并打标记（`talkBy`/`foodBy` provenance）；两栏都人工填则不翻译。
