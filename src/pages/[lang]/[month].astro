@@ -84,6 +84,7 @@ const other = otherLang(lang);
   <section class="salon-section" id="tally-section" hidden>
     <h2 class="salon-h2">{t.tallyTitle}</h2>
     <p class="tally-hint">{t.tallyMains}</p>
+    <p class="tally-hint" id="tally-loading" hidden>{t.tallyLoading}</p>
     <div class="tally-row" id="tally-list"></div>
   </section>
 
@@ -326,8 +327,12 @@ const other = otherLang(lang);
   async function loadTally() {
     const sec = $('tally-section');
     const list = $('tally-list');
+    const loading = $('tally-loading');
+    sec.hidden = false;
+    loading.hidden = false;
+    list.hidden = true;
     try {
-      const r = await fetch(`${api}/salon/${month}/tally?lang=${lang}`, { signal: AbortSignal.timeout(30000) });
+      const r = await fetch(`${api}/salon/${month}/tally?lang=${lang}`, { signal: AbortSignal.timeout(60000) });
       if (!r.ok) throw new Error('bad status');
       const j = await r.json();
       if (!j.options || !j.options.length) {
@@ -353,6 +358,8 @@ const other = otherLang(lang);
         }
         list.append(card);
       });
+      loading.hidden = true;
+      list.hidden = false;
       sec.hidden = false;
     } catch {
       sec.hidden = true;

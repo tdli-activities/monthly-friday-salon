@@ -361,6 +361,10 @@ main.salon-main {
   grid-template-columns: repeat(3, 1fr);
 }
 
+.tally-row[hidden] {
+  display: none;
+}
+
 .tally-card {
   display: flex;
   align-items: baseline;

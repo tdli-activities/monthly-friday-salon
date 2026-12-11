@@ -24,6 +24,7 @@ export const salonUi = {
     lineup: 'Line-up',
     tallyTitle: 'What about second breakfast?',
     tallyMains: 'Mains only; drinks and desserts do not rank.',
+    tallyLoading: 'Tallying… the first run after a new sign-up can take a little while.',
     audienceHeading: 'Popcorn Crowds',
     autoTag: 'AI-powered translation',
     audienceRules:
@@ -105,6 +106,7 @@ export const salonUi = {
     lineup: '本期阵容',
     tallyTitle: '是啊，吃什么',
     tallyMains: '只统计正餐；饮料、甜点不参与排行。',
+    tallyLoading: '正在统计…新报名后的第一次统计会稍慢。',
     audienceHeading: '吃瓜群众',
     autoTag: 'AI自动翻译',
     audienceRules:
