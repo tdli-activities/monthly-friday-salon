@@ -30,6 +30,7 @@
 
 - 加年份：改 `src/data/salon.ts` 的 `SALON_YEARS`（日历与详情页的静态路由都靠它）。
 - 离线快照：`src/data/salon.ts` 的 `salon`；Worker 不可达时页面降级显示这份数据。
+  离线时跳过依赖看板总数的门控（快照可能为空，算出来的总数不可信），由服务端/组织者校验。
 - 规则常量：`SALON_RULES`（每人 ≥10 分钟；全场 20–60 分钟；第一位讲者 ≥20 分钟）。
 - 文案：`src/i18n/salon.ts`；填 `organizerEmail` 后离线回退表单出现"邮件发给组织者"按钮。
 
@@ -40,7 +41,7 @@
 
 - **跨域白名单**：`workers/salon-api/wrangler.toml` 的 `ALLOWED_ORIGINS`；前端换域名要同步加上并 `npx wrangler deploy`。
 - 报名 POST/PUT 即上看板，规则校验在服务端；identifier 只存 SHA-256 哈希。
-- **吃瓜群众席（Popcorn Crowds）**：0 分钟，演讲总时长 > 20 分钟才开放；不填讲题、只填吃什么。
+- **吃瓜群众席（Popcorn Crowds）**：0 分钟，演讲总时长 > 20 分钟才开放；不填讲题，吃什么可留空（留空不进订餐统计）。
 - **订餐风向（试验模块）**：`GET /salon/:month/tally`。Qwen3.8 先把 food 拆项并分类正餐；
   speaker 基数 50、audience 5，单项票 = clamp(基数/n, 基数/5, 基数/2)，不回填；
   只排正餐，列 top2（人数 <10）/ top3（≥10），不显示分数；

@@ -27,15 +27,16 @@ export const salonUi = {
     audienceHeading: 'Popcorn Crowds',
     autoTag: 'AI-powered translation',
     audienceRules:
-      'If you are popcorn crowd, enter 0 minutes. Popcorn crowd signup opens once total speaking time exceeds 20 minutes; fill in only what to eat — it decides how much we order, and what we order when speakers offer more than one option.',
+      'If you are popcorn crowd, enter 0 minutes. Popcorn crowd signup opens once total speaking time exceeds 20 minutes. Food is optional — leave it blank and it will not count toward the order; a choice decides how much we order, and what we order when speakers offer more than one option.',
     audienceNote:
-      'Popcorn crowd seat (0 min): signup opens once total speaking time exceeds 20 minutes. Your food choice decides how much we order — prefer options proposed by the speakers.',
+      'Popcorn crowd seat (0 min): signup opens once total speaking time exceeds 20 minutes. "What I want to eat" can be left blank; otherwise prefer options proposed by the speakers, since your choice decides how much we order.',
     errAudienceEarly: 'Popcorn crowd signup opens once total speaking time exceeds 20 minutes.',
     errAudienceTalk: 'Audience (0 min) cannot include a talk; use 10+ minutes to speak.',
     noEntries: 'Nobody yet — the first slot is yours.',
     talkLabel: 'What I will talk about',
     minutesLabel: 'How long I will torture everyone (min)',
     foodLabel: 'What I want to eat',
+    foodNone: "This respected lady or gentleman decides to hear people's voices only.",
     idLabel: 'identifier (private — for edits only)',
     whoLabel: 'Who I am (shown publicly)',
     modeNew: 'Sign up',
@@ -77,7 +78,7 @@ export const salonUi = {
     errTotalMax: 'That would push the session over the 60-minute cap.',
     errTotalMin: 'That would leave the session under 20 minutes.',
     errTalkEmpty: '"What I will talk about" cannot be empty.',
-    errFoodEmpty: '"What I want to eat" cannot be empty.',
+    errFoodEmpty: 'Speakers must fill in "What I want to eat".',
   },
   zh: {
     back: '返回网站',
@@ -107,15 +108,16 @@ export const salonUi = {
     audienceHeading: '吃瓜群众',
     autoTag: 'AI自动翻译',
     audienceRules:
-      '如果你是吃瓜群众，填0分钟。吃瓜群众填写会在演讲总时长超过 20 分钟后开放；只填吃什么——它决定我们订多少、在演讲者提供多于一个选项的时候订什么',
+      '如果你是吃瓜群众，填0分钟。吃瓜群众填写会在演讲总时长超过 20 分钟后开放。吃什么可留空（留空就不进订餐统计）；填了的话它决定我们订多少、在演讲者提供多于一个选项的时候订什么',
     audienceNote:
-      '吃瓜群众席（0 分钟）：演讲总时长超过 20 分钟后开放登记。你填的"我希望吃什么"决定我们订多少——建议在演讲者提出的选项里面选择。',
+      '吃瓜群众席（0 分钟）：演讲总时长超过 20 分钟后开放登记。你填的"我希望吃什么"可以留空；要填的话建议在演讲者提出的选项里选，它决定我们订多少。',
     errAudienceEarly: '演讲总时长超过 20 分钟后才开放吃瓜群众登记。',
     errAudienceTalk: '听众（0 分钟）不能填讲题；要讲请填 10 分钟以上。',
     noEntries: '还没有人登记，第一个位置是你的。',
     talkLabel: '我讲什么',
     minutesLabel: '我会折磨大家多久（分钟）',
     foodLabel: '我希望吃什么',
+    foodNone: '这位老师啥都没选呢……',
     idLabel: 'identifier（私有，仅用于修改）',
     whoLabel: '我是谁（公开显示）',
     modeNew: '报名',
@@ -155,7 +157,7 @@ export const salonUi = {
     errTotalMax: '加上你就超过 60 分钟上限了。',
     errTotalMin: '改完全场会不足 20 分钟。',
     errTalkEmpty: '“我讲什么”不能为空。',
-    errFoodEmpty: '“我希望吃什么”不能为空。',
+    errFoodEmpty: '讲者需要填“我希望吃什么”。',
   },
 } as const;
 

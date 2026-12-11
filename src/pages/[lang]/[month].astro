@@ -238,7 +238,10 @@ const other = otherLang(lang);
     p.className = cls;
     const by = e[field + 'By'];
     const slot = e[field][lang] ? lang : other;
-    p.textContent = (field === 'food' ? (lang === 'zh' ? '想吃：' : 'Wants: ') : '') + (e[field][slot] || '');
+    const none = field === 'food' && !e[field].zh && !e[field].en;
+    p.textContent = none
+      ? t.foodNone
+      : (field === 'food' ? (lang === 'zh' ? '想吃：' : 'Wants: ') : '') + (e[field][slot] || '');
     const tag = autoTag(by, slot);
     if (tag && e[field][slot]) p.append(' ', tag);
     return p;
@@ -384,7 +387,8 @@ const other = otherLang(lang);
       entry.minutes,
       entry.id,
     );
-    if (mode === 'new' && err) {
+    // 离线时快照可能为空，看板总数不可信；门控交给服务端/组织者
+    if (mode === 'new' && err && !(!live && err === 'errAudienceEarly')) {
       say(err, false);
       return;
     }
@@ -470,6 +474,7 @@ const other = otherLang(lang);
       fe = '';
     }
 
+    exportBox.hidden = true;
     if (!id) {
       say('errIdEmpty', false);
       return;
@@ -484,7 +489,7 @@ const other = otherLang(lang);
       say('errAudienceTalk', false);
       return;
     }
-    if (audience && totalMinutes(entries) <= 20) {
+    if (audience && live && totalMinutes(entries) <= 20) {
       say('errAudienceEarly', false);
       return;
     }
@@ -497,7 +502,7 @@ const other = otherLang(lang);
         say('errTalkEmpty', false);
         return;
       }
-      if (!fz && !fe) {
+      if (!audience && !fz && !fe) {
         say('errFoodEmpty', false);
         return;
       }
@@ -551,8 +556,8 @@ const other = otherLang(lang);
         minutes: m,
         talk: { zh: tz, en: te },
         food: { zh: fz, en: fe },
-        talkBy: { zh: tz ? 'human' : 'ai', en: te ? 'human' : 'ai' },
-        foodBy: { zh: fz ? 'human' : 'ai', en: fe ? 'human' : 'ai' },
+        talkBy: { zh: tz || !te ? 'human' : 'ai', en: te || !tz ? 'human' : 'ai' },
+        foodBy: { zh: fz || !fe ? 'human' : 'ai', en: fe || !fz ? 'human' : 'ai' },
       };
       offlineExport(entry);
     } finally {

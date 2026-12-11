@@ -59,7 +59,8 @@ export function checkFields(
   if (who.trim().length > 40) return 'errWhoLong';
   if (!Number.isInteger(minutes)) return 'errMinutesInt';
   if (minutes < 0) return 'errNegative';
-  if (!food.trim()) return 'errFoodEmpty';
+  // 吃瓜群众（0 分钟）可以不挑吃的；讲者必须填
+  if (minutes > 0 && !food.trim()) return 'errFoodEmpty';
   return null;
 }
 
